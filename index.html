@@ -140,6 +140,15 @@ kbd{background:var(--ink);border:1px solid var(--line);border-radius:6px;padding
   .pc{min-width:0;padding:6px 10px}.pc img{width:38px;height:38px}.xp{width:110px}
   .roster,.where{display:none}
 }
+/* ---------- credits ---------- */
+.credits{margin:34px auto 0;max-width:780px;text-align:center;padding:18px 16px 16px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,rgba(255,209,102,.08),rgba(255,255,255,.02))}
+.cr-title{font-family:var(--f-display);color:var(--gold);font-size:19px;margin:0 0 10px}
+.cr-list{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:8px 10px;justify-content:center}
+.cr-list li{background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:4px 15px;font-weight:700;font-size:15.5px}
+.cr-sup{color:var(--muted);margin:0;font-size:16px}.cr-sup b{color:var(--oxy)}
+.credit-line{color:var(--muted);font-size:13px;line-height:1.7;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.vsel{max-width:150px;font:inherit;font-size:13px;color:inherit;background:var(--surface2);padding:6px 8px}
+.vsel option{background:#22112a;color:#f7edf1}
 @media (prefers-reduced-motion:reduce){.ecg path{animation:none;stroke-dashoffset:0}.toast{animation:none}}
 </style>
 
@@ -167,6 +176,11 @@ kbd{background:var(--ink);border:1px solid var(--line);border-radius:6px;padding
     </aside>
   </div>
   <p id="lobbyErr" class="err" hidden></p>
+  <footer class="credits" aria-label="حقوق اللعبة">
+    <h2 class="cr-title">إعداد الطلاب</h2>
+    <ul class="cr-list"><li>ماجد الزهراني</li><li>رامي الحربي</li><li>عبدالله المحمدي</li><li>عبيد الرشيدي</li><li>فواز القش</li></ul>
+    <p class="cr-sup">إشراف الدكتور / <b>خالد القحطاني</b></p>
+  </footer>
 </main>
 
 <div id="game" dir="rtl" lang="ar">
@@ -186,6 +200,8 @@ kbd{background:var(--ink);border:1px solid var(--line);border-radius:6px;padding
       <button class="chip" id="bMap" type="button">الخريطة</button>
       <button class="chip" id="bQuiz" type="button">تحدّي سريع</button>
       <button class="chip" id="bSound" type="button" aria-pressed="true">الصوت</button>
+      <button class="chip" id="bOut" type="button">اخرج من الجسم</button>
+      <button class="chip" id="bXray" type="button" aria-pressed="false" hidden>كشف الأعضاء</button>
       <button class="chip" id="bHelp" type="button">مساعدة</button>
       <button class="chip" id="bExit" type="button">خروج</button>
     </div>
@@ -204,6 +220,7 @@ kbd{background:var(--ink);border:1px solid var(--line);border-radius:6px;padding
     <ul id="inFacts"></ul>
     <div class="btns">
       <button class="btn" id="inSpeak" type="button">استمع</button>
+      <select class="btn vsel" id="voiceSel" aria-label="اختيار الصوت" hidden></select>
       <button class="btn main" id="inQuiz" type="button">اختبر معلوماتك</button>
       <button class="btn" id="inClose" type="button">إغلاق</button>
     </div>
@@ -235,9 +252,12 @@ kbd{background:var(--ink);border:1px solid var(--line);border-radius:6px;padding
         <li>المعلومات: انقر على العضو أو اضغط <kbd>E</kbd> وهو قريب منك</li>
         <li>التحدي: اضغط <kbd>Q</kbd> أو زر «تحدّي سريع». اجمع العناصر المتوهجة لزيادة النقاط</li>
         <li>الانتقال السريع: <kbd>M</kbd> لفتح خريطة الجسم</li>
+        <li>الخروج من الجسم: <kbd>X</kbd> أو زر «اخرج من الجسم» لتشاهد الجسم كاملاً من بعيد وتحلّق حوله. ثم تقدّم نحو الجسم لتدخله من جديد، أو اضغط <kbd>X</kbd> مرة أخرى</li>
+        <li>من الخارج: زر «كشف الأعضاء» يجعل الجلد شفافاً لترى الأعضاء من بعيد</li>
         <li>على الجوال: عصا الحركة على اليسار وأزرار الصعود والنزول على اليمين</li>
       </ul>
       <div class="btns"><button class="btn main" id="hClose" type="button">ابدأ الاستكشاف</button></div>
+      <p class="credit-line">إعداد الطلاب: ماجد الزهراني، رامي الحربي، عبدالله المحمدي، عبيد الرشيدي، فواز القش<br>إشراف الدكتور / خالد القحطاني</p>
     </div>
   </div>
 
@@ -506,6 +526,119 @@ function makeLabel(text,color){
   sp.scale.set(2.6,.65,1);sp.position.y=2.9;return sp;
 }
 
+/* ====================== NARRATION: Saudi Arabic voice ====================== */
+/* 1) If an audio file audio/<key>.mp3 exists next to this page (AI neural voice, e.g. ar-SA-HamedNeural) it is played.
+   2) Otherwise the best Saudi/Arabic voice installed on the device is used, sentence by sentence. */
+const NARR={
+ "intro": "حيّاك الله يا مستكشف! أنت الحين صغير بحجم خلية، وراح تدخل جسم الإنسان وتتعرّف على أعضائه وكيف تشتغل. تحرّك بين الأعضاء، واقترب من أي عضو عشان أشرح لك عنه، وجمّع العناصر المضيئة، وجاوب على الأسئلة وارتقِ في المستويات. وإذا حبيت تشوف الجسم كامل من بعيد، اضغط زر الخروج من الجسم. يلا نبدأ الرحلة!",
+ "out": "أنت الحين خارج الجسم. شف الجسم كامل من بعيد، وحرّك الكاميرا وحلّق حوله كيف ما تحب. وإذا حبيت تشوف الأعضاء من الخارج، اضغط على كشف الأعضاء. ولو قرّبت من الجسم ودخلته، راح تكمل رحلتك من داخله.",
+ "in": "ممتاز! رجعت داخل الجسم. كمّل رحلتك واقترب من الأعضاء.",
+ "heart": "هذا القلب يا بطل، المضخة اللي ما تتوقف أبداً. هو عضلة بحجم قبضة اليد، وله أربع حجرات: أذينان في الأعلى يستقبلان الدم، وبطينان في الأسفل يدفعانه. الدم الفقير بالأكسجين يروح إلى الرئتين، ويرجع مؤكسجاً فيضخّه البطين الأيسر عبر الأبهر إلى كل الجسم. وتمنع الصمامات رجوع الدم إلى الخلف، وصوت لَبْ دَبْ اللي نسمعه هو صوت انغلاقها. وهل تعلم؟ أن القلب ينبض قرابة مئة ألف مرة في اليوم.",
+ "lungs": "وهذي الرئتان، مصنع الأكسجين في جسمك. يدخل الهواء من الأنف إلى القصبة الهوائية، ثم يتفرّع في الشعب الهوائية حتى يصل إلى ملايين الحويصلات الهوائية الدقيقة. جدار الحويصلة رقيق جداً ومحاط بشعيرات دموية، فينتقل الأكسجين من الهواء إلى الدم، ويخرج ثاني أكسيد الكربون ليُطرد مع الزفير. ويساعدنا الحجاب الحاجز على الشهيق والزفير. وهل تعلم؟ أن الرئة اليمنى فيها ثلاثة فصوص، واليسرى فيها فصّان.",
+ "brain": "وهذا الدماغ، مركز التحكم في الجسم كله. فيه قرابة ستة وثمانين مليار خلية عصبية تُسمّى العصبونات، وتتواصل مع بعضها بإشارات كهربائية وكيميائية عبر نقاط اتصال دقيقة اسمها المشابك العصبية. والدماغ يتحكم في الحركة والإحساس والذاكرة والتفكير والكلام، ويرسل أوامره عبر الحبل الشوكي والأعصاب إلى بقية الجسم. وهل تعلم؟ أن الدماغ يستهلك قرابة عشرين بالمئة من طاقة الجسم.",
+ "stomach": "وهذي المعدة، كيس عضلي مرن يستقبل الطعام من المريء. تنقبض جدرانها لتعجن الطعام وتخلطه بالعصارة الهاضمة. وتفرز غددها حمض الهيدروكلوريك والإنزيمات مثل البيبسين، فتفكّك البروتينات وتقتل كثيراً من الجراثيم. ويتحول الطعام إلى سائل كثيف يُسمّى الكيموس، ثم يخرج تدريجياً إلى الأمعاء الدقيقة، وطبقة المخاط تحمي جدار المعدة من الحمض. وهل تعلم؟ أن الطعام يبقى في المعدة من ساعتين إلى أربع ساعات.",
+ "liver": "وهذا الكبد، أكبر غدة في الجسم، ومصنع كيميائي يشتغل ليل نهار. ينظّف الدم القادم من الأمعاء من السموم والأدوية، ويصنع الصفراء التي تساعد على هضم الدهون، ويخزّن الجلوكوز على هيئة جليكوجين، ويخزّن بعض الفيتامينات والحديد. وهل تعلم؟ أن الكبد من الأعضاء القليلة القادرة على تجديد جزء من نسيجه، وأنه يؤدي مئات الوظائف الحيوية.",
+ "kidneys": "وهاتان الكليتان، مصفاة الجسم. تقعان خلف التجويف البطني على جانبي العمود الفقري، وفي كل كلية نحو مليون وحدة ترشيح دقيقة اسمها النفرون. يرشّح النفرون الدم، ويعيد امتصاص الماء والمواد التي يحتاجها الجسم، ويخرج الفائض والفضلات بولاً عبر الحالبين إلى المثانة. وتنظّم الكليتان كذلك الأملاح وضغط الدم. وهل تعلم؟ أن الإنسان يقدر يعيش بكلية واحدة سليمة.",
+ "intestines": "وهذي الأمعاء. الأمعاء الدقيقة أنبوب طويل ملتف، طوله نحو ستة أمتار، وتمتص جدرانه المغذيات من الطعام المهضوم. وعلى سطحها نتوءات دقيقة تُسمّى الزغابات تزيد مساحة الامتصاص كثيراً، وتتحرك المحتويات بحركة تموجية اسمها الحركة الدودية. وفي الأمعاء الغليظة يُمتص الماء وتتكوّن الفضلات، وتعيش فيها بكتيريا نافعة تساعد الجسم على الهضم.",
+ "bones": "وهذي العظام، الهيكل اللي يحمل جسمك ويحميه. يتكوّن الهيكل العظمي للبالغ من مئتين وست عظمات، مثل القفص الصدري الذي يحمي القلب والرئتين، وتتيح لنا الحركة بالتعاون مع العضلات. وفي داخل العظام الطويلة نخاع عظمي أحمر يصنع خلايا الدم. وتخزّن العظام الكالسيوم والفوسفور، وهي نسيج حي يتجدد باستمرار. وهل تعلم؟ أن عظمة الفخذ أطول عظمة في جسم الإنسان.",
+ "muscles": "وهذي العضلات، محرّكات الجسم. تتكوّن العضلة من حزم من الألياف، وفي داخل كل ليف خيوط بروتينية دقيقة هي الأكتين والميوسين. وعندما تصل إشارة عصبية تنزلق الخيوط بعضها على بعض فتقصر العضلة، فتشدّ العظم عبر الأوتار وتحدث الحركة. والعضلات الهيكلية إرادية، أما عضلة القلب وعضلات الأمعاء فلا إرادية. وهل تعلم؟ أن في الجسم أكثر من ست مئة عضلة هيكلية.",
+ "immune": "وهذا الجهاز المناعي، خط الدفاع الأول عن جسمك ضد الجراثيم. تجول خلايا الدم البيضاء كالحراس في الدم والطحال والعقد اللمفاوية. بعضها يبتلع الميكروبات، وبعضها يصنع أجساماً مضادة ترتبط بالميكروب وتعطّله. وتتذكّر الخلايا الذاكرة الميكروب فتستجيب أسرع في المرة التالية، وعلى هذا المبدأ تعمل اللقاحات. وهل تعلم؟ أن خلايا الدم البيضاء تُصنع في نخاع العظم."
+};
+const VOICE=(()=>{
+  const SYN=('speechSynthesis' in window)?window.speechSynthesis:null;
+  let voices=[],chosen=null,cur=null,token=0,audioOK={},lastKey=null,speaking=false;
+  const setState=on=>{speaking=on;const b=document.getElementById('inSpeak');if(b)b.textContent=on?'إيقاف الصوت':'استمع';};
+  function score(v){
+    const L=String(v.lang||'').replace('_','-').toLowerCase(),N=String(v.name||'').toLowerCase();let s=0;
+    if(L==='ar-sa')s+=100;else if(L.startsWith('ar'))s+=20;
+    if(/hamed|naayf|zariyah|majed|maged|laila|saudi|سعود/.test(N))s+=40;
+    if(/neural|natural|online|premium|enhanced/.test(N))s+=30;
+    if(/google/.test(N))s+=10;
+    if(v.localService===false)s+=5;
+    return s;
+  }
+  function fillSelect(){
+    const sel=document.getElementById('voiceSel');if(!sel)return;
+    sel.textContent='';
+    voices.forEach(v=>{const o=document.createElement('option');o.value=v.voiceURI;o.textContent=(v.name||'صوت').replace(/^Microsoft |^Google /,'').slice(0,26)+' · '+v.lang;if(chosen&&v.voiceURI===chosen.voiceURI)o.selected=true;sel.appendChild(o);});
+    sel.hidden=voices.length<2;
+  }
+  function load(){
+    if(!SYN)return;
+    let all=[];try{all=SYN.getVoices()||[];}catch(e){}
+    voices=all.filter(v=>/^ar([-_]|$)/i.test(v.lang||'')||/arab|عرب/i.test(v.name||'')).sort((a,b)=>score(b)-score(a));
+    const want=STORE.get('bj_voice','');
+    chosen=voices.find(v=>v.voiceURI===want)||voices[0]||null;
+    fillSelect();
+  }
+  function stop(){
+    token++;
+    try{if(cur){cur.pause();cur=null;}}catch(e){}
+    try{if(SYN)SYN.cancel();}catch(e){}
+    setState(false);
+  }
+  function chunks(t){
+    const raw=String(t).replace(/\s+/g,' ').match(/[^.!؟?]+[.!؟?]*/g)||[];
+    const out=[];let buf='';
+    for(const s of raw){buf=buf?buf+' '+s.trim():s.trim();if(buf.length>=40){out.push(buf);buf='';}}
+    if(buf)out.push(buf);
+    return out.flatMap(s=>{if(s.length<=190)return [s];const parts=s.split(/(?<=،)\s*/),res=[];let b='';
+      for(const p of parts){if((b+' '+p).length>170&&b){res.push(b);b=p;}else b=b?b+' '+p:p;}if(b)res.push(b);return res;});
+  }
+  function audioFile(key,my){
+    return new Promise(res=>{
+      if(audioOK[key]===false)return res(false);
+      let done=false;const fin=v=>{if(done)return;done=true;if(v===false)audioOK[key]=false;res(v);};
+      let a;try{a=new Audio('audio/'+key+'.mp3');}catch(e){return fin(false);}
+      a.preload='auto';
+      a.addEventListener('error',()=>fin(false),{once:true});
+      a.addEventListener('canplay',()=>{
+        if(done)return;
+        if(my!==token){fin(true);return;}
+        audioOK[key]=true;cur=a;
+        a.onended=()=>{if(cur===a){cur=null;setState(false);}};
+        a.play().then(()=>fin(true)).catch(()=>fin(false));
+      },{once:true});
+      setTimeout(()=>{if(!done&&a.readyState<3)fin(false);},3000);
+    });
+  }
+  function speakText(text,my){
+    if(!SYN)return false;
+    const list=chunks(text);if(!list.length)return false;
+    let i=0;
+    const next=()=>{
+      if(my!==token)return;
+      if(i>=list.length){setState(false);return;}
+      const u=new SpeechSynthesisUtterance(list[i++]);
+      u.lang=(chosen&&chosen.lang)||'ar-SA';if(chosen)u.voice=chosen;
+      u.rate=.92;u.pitch=1;u.volume=1;
+      u.onend=()=>setTimeout(next,140);
+      u.onerror=()=>{if(my===token)setTimeout(next,60);};
+      try{SYN.speak(u);}catch(e){setState(false);}
+    };
+    try{SYN.cancel();}catch(e){}
+    setTimeout(next,60);
+    return !!chosen;
+  }
+  async function say(key){
+    const text=NARR[key];
+    if(!text||!SFX.isOn())return false;
+    stop();const my=token;lastKey=key;setState(true);
+    if(await audioFile(key,my))return true;
+    if(my!==token)return false;
+    const ok=speakText(text,my);
+    if(!ok)setState(false);
+    return ok;
+  }
+  return {
+    init(){
+      if(SYN){try{SYN.onvoiceschanged=load;}catch(e){}load();setTimeout(load,700);}
+      const sel=document.getElementById('voiceSel');
+      if(sel)sel.addEventListener('change',e=>{STORE.set('bj_voice',e.target.value);chosen=voices.find(v=>v.voiceURI===e.target.value)||chosen;if(lastKey)say(lastKey);});
+    },
+    say,stop,isSpeaking:()=>speaking,hasVoice:()=>!!chosen
+  };
+})();
 /* ====================== AUDIO (Web Audio, fully procedural) ====================== */
 const SFX=(()=>{
   let ctx=null,master,noise,ch={},lungF,lungE,on=true,lastBeat=-1,nextGut=0,nextZap=0;
@@ -556,12 +689,7 @@ const SFX=(()=>{
     good(){if(!ok())return;const t=ctx.currentTime;[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone('sine',f,f,t+i*.09,.35,.3));},
     bad(){if(!ok())return;const t=ctx.currentTime;tone('sawtooth',190,110,t,.28,.18);},
     level(){if(!ok())return;const t=ctx.currentTime;[392,523.25,659.25,783.99,1046.5,1318.5].forEach((f,i)=>{tone('triangle',f,f,t+i*.08,.4,.28);});},
-    speak(text){
-      if(!on||!('speechSynthesis' in window))return false;
-      try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ar-SA';
-        const v=speechSynthesis.getVoices().find(v=>/^ar/i.test(v.lang));if(v)u.voice=v;u.rate=.92;speechSynthesis.speak(u);return !!v;}catch(e){return false;}
-    },
-    stopSpeak(){try{if('speechSynthesis' in window)speechSynthesis.cancel();}catch(e){}}
+    stopSpeak(){VOICE.stop();}
   };
 })();
 /* ====================== WORLD: helpers ====================== */
@@ -711,7 +839,8 @@ function limbMuscles(og,S){
     addReal(og,S,blob((x,y,z)=>[5.6*x,14*y,5.4*z*(1+.1*Math.sin(y*3))],24,20),'muscle',mo,[sg*56,31,2.5],[0,0,sg*-.12]);
     addReal(og,S,blob((x,y,z)=>[4.6*x,13*y,4.4*z],22,18),'muscle',mo,[sg*58.5,6,5.5],[0,0,sg*-.05]);
     addReal(og,S,blob((x,y,z)=>[8*x,9*y,8*z],22,18),'muscle',mo,[sg*52,47,0]);
-    addReal(og,S,blob((x,y,z)=>[8.5*x,23*y,8*z],24,20),'muscle',mo,[sg*13.5,-55,3.5],[0,0,sg*.03]);
+    addReal(og,S,blob((x,y,z)=>[8.5*x,29*y,8*z],24,20),'muscle',mo,[sg*13.5,-62,3.5],[0,0,sg*.03]);
+    addReal(og,S,blob((x,y,z)=>[5.8*x,16*y,5.2*z*(1+.15*Math.sin(y*2.5))],22,18),'muscle',mo,[sg*13.8,-124,-1],[0,0,sg*.03]);
   }
 }
 
@@ -730,18 +859,19 @@ function torsoGeo(){const N=70,K=56,P=[],I=[];
   for(let i=0;i<N;i++)for(let k=0;k<K;k++){const a=i*K+k,b=i*K+(k+1)%K,c=(i+1)*K+k,d=(i+1)*K+(k+1)%K;I.push(a,c,b,b,c,d);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return g;}
 function buildSkin(){
-  const grp=new THREE.Group();
+  const grp=new THREE.Group(),parts=[];
   const skinM=()=>new THREE.MeshStandardMaterial({color:0x2c8a92,emissive:0x0d4a52,emissiveIntensity:.55,roughness:.55,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false});
   const rimM=()=>new THREE.MeshBasicMaterial({color:0x7ff0ea,transparent:true,opacity:.07,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false});
-  const add=(g,x,y,z)=>{const a=new THREE.Mesh(g,skinM()),b=new THREE.Mesh(g,rimM());a.position.set(x||0,y||0,z||0);b.position.copy(a.position);b.scale.setScalar(1.015);grp.add(a,b);return a;};
+  const add=(g,x,y,z)=>{const a=new THREE.Mesh(g,skinM()),b=new THREE.Mesh(g,rimM());a.position.set(x||0,y||0,z||0);b.position.copy(a.position);b.scale.setScalar(1.015);grp.add(a,b);parts.push({m:a,base:.2},{m:b,base:.07});return a;};
   add(torsoGeo());
   for(const sg of[1,-1]){
     const arm=[[sg*52,50,0],[sg*55,36,1],[sg*58,20,3],[sg*59.5,0,6],[sg*60,-16,7]];
     add(swept(arm,u=>lerp(9,5,Math.pow(u,.8))*(u>.94?(1-u)/.06:1),40,20));
     add(sph(9.5,24,16),sg*52,50,0);
-    const leg=[[sg*14,-30,0],[sg*13,-50,1],[sg*12,-66,2],[sg*12,-80,3]];
-    add(swept(leg,u=>lerp(22,7,Math.pow(u,.75))*(u>.95?(1-u)/.05:1),40,24));
+    const leg=[[sg*14,-30,0],[sg*13,-50,1],[sg*12,-66,2],[sg*12.5,-80,3],[sg*13.5,-120,2.4],[sg*14,-159,1.6]];
+    add(swept(leg,u=>{const y=-30-u*129,r=y>-78?lerp(22,7.6,Math.pow(clamp((-30-y)/48,0,1),.75)):lerp(7.6,5.4,clamp((-78-y)/80,0,1));return r*(u>.96?(1-u)/.04:1);},60,24));
   }
+  grp.userData.setK=k=>{for(const p of parts){p.m.material.opacity=p.base*k;p.m.visible=k>.01;}};
   return grp;
 }
 function buildBodyVessels(scene){
@@ -754,7 +884,7 @@ function buildBodyVessels(scene){
     const a=[[sg*3,53,5],[sg*20,55.5,3],[sg*42,52,2],[sg*52,44,2.5],[sg*55,30,4],[sg*57.5,14,6],[sg*59,-8,8]];
     V(a,1.0,RED,60);V(a.map(p=>[p[0]+sg*1.6,p[1],p[2]-2.2]),1.15,BLU,60);
     for(let j=0;j<5;j++){const ph=j*1.3,col=j%2?RED:BLU;V(a.slice(2).map((p,i)=>[p[0]-sg*(2+j*.5)+Math.sin(i*1.4+ph)*1.6,p[1],p[2]+Math.cos(i*1.2+ph)*3]),.26,col,40);}
-    const l=[[sg*1,-26,-5],[sg*10,-33,-1],[sg*13.5,-46,1.5],[sg*12.5,-62,2],[sg*12,-78,3.5]];
+    const l=[[sg*1,-26,-5],[sg*10,-33,-1],[sg*13.5,-46,1.5],[sg*12.5,-62,2],[sg*12,-90,3.5],[sg*13.2,-122,2.4],[sg*13.8,-154,1.8]];
     V(l,1.6,RED,60);V(l.map(p=>[p[0]+sg*1.8,p[1],p[2]-2.4]),1.9,BLU,60);
   }
   const tr=curveOf([[0,70,6],[0,64,5],[0,58,2]]);
@@ -765,6 +895,146 @@ function buildBodyVessels(scene){
   scene.add(new THREE.Mesh(new THREE.TubeGeometry(curveOf([[0,68,3],[0,56,0],[0,44,-3],[2,32,-5],[6,22,-2],[9,18,1]]),40,1.2,10,false),new THREE.MeshStandardMaterial({color:0xe59a86,roughness:.5,transparent:true,opacity:.85,depthWrite:false})));
 }
 
+
+
+/* ====================== REALISTIC OUTER BODY (appears when the explorer leaves the body) ====================== */
+/* neutral anatomical figure: complete head, neck, torso, arms, hands, legs and feet; no reproductive organs are modelled */
+const PROF_R=[[-48,1,1],[-46.5,11,9],[-43,24,19],[-38,30.5,23.5],[-30,33,24.5],[-18,34.5,24.5],[-6,34,24],[6,34.5,24],[16,37,26],[26,45,29],[34,48.5,30.5],[46,48.5,31],[52,46,29],[56,40,25],[60,28,19],[63,17,15],[66,12.6,13.2],[71,12,13]];
+/* piecewise-linear table, then smoothed, so no stair-steps or kinks show up on the skin */
+const smoothArr=(a,w,passes)=>{let s=a;for(let k=0;k<passes;k++){const b=s.slice();for(let i=0;i<s.length;i++){let t=0,c=0;for(let d=-w;d<=w;d++){const j=i+d;if(j>=0&&j<s.length){t+=s[j];c++;}}b[i]=t/c;}s=b;}return s;};
+const PROF_LUT=(()=>{const Y0=-48,S=.5,n=Math.round((71-Y0)/S)+1,out=[];
+  for(let k=1;k<=2;k++){const a=[];for(let i=0;i<n;i++){const y=Y0+i*S;let v=PROF_R[PROF_R.length-1][k];
+    if(y<=PROF_R[0][0])v=PROF_R[0][k];else for(let j=1;j<PROF_R.length;j++)if(y<=PROF_R[j][0]){v=lerp(PROF_R[j-1][k],PROF_R[j][k],(y-PROF_R[j-1][0])/(PROF_R[j][0]-PROF_R[j-1][0]));break;}
+    a.push(v);}out.push(smoothArr(a,6,3));}
+  return {Y0,S,n,out};})();
+function profR(y,k){const L=PROF_LUT,f=clamp((y-L.Y0)/L.S,0,L.n-1),i=Math.floor(f),a=L.out[k-1];return lerp(a[i],a[Math.min(i+1,L.n-1)],f-i);}
+const tabF=T=>{const n=201,a=[];
+  for(let i=0;i<n;i++){const u=i/(n-1);let v=T[T.length-1][1];
+    if(u<=T[0][0])v=T[0][1];else for(let j=1;j<T.length;j++)if(u<=T[j][0]){v=lerp(T[j-1][1],T[j][1],(u-T[j-1][0])/(T[j][0]-T[j-1][0]));break;}
+    a.push(v);}
+  const s=smoothArr(a,7,3);
+  return u=>{const f=clamp(u,0,1)*(n-1),i=Math.floor(f);return lerp(s[i],s[Math.min(i+1,n-1)],f-i);};};
+const ARM_R=tabF([[0,9.4],[.18,9],[.32,8],[.48,6.5],[.58,6.9],[.78,5.6],[.97,4.3],[1,4.2]]);
+const LEG_R=tabF([[0,17.5],[.1,17],[.22,15.6],[.36,12.4],[.46,10.8],[.56,10.9],[.64,11.6],[.74,10],[.88,7.4],[.97,6.2],[1,6.1]]);
+function torsoGeoR(){const N=90,K=64,P=[],I=[],yb=-48,yt=71;
+  for(let i=0;i<=N;i++){const y=yb+(yt-yb)*i/N,rx=profR(y,1),rz=profR(y,2),e=(y>-30&&y<56)?2.35:2;
+    for(let k=0;k<K;k++){const a=k/K*6.2832,c=Math.cos(a),s=Math.sin(a);P.push(rx*Math.sign(c)*Math.pow(Math.abs(c),2/e),y,rz*Math.sign(s)*Math.pow(Math.abs(s),2/e));}}
+  for(let i=0;i<N;i++)for(let k=0;k<K;k++){const a=i*K+k,b=i*K+(k+1)%K,c=(i+1)*K+k,d=(i+1)*K+(k+1)%K;I.push(a,c,b,b,c,d);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return g;}
+/* per-vertex skin tone variation so the surface does not look like flat plastic */
+function tintSkin(geo,base,amp,fr,ox){const p=geo.attributes.position,col=new Float32Array(p.count*3),c=new THREE.Color(base);
+  for(let i=0;i<p.count;i++){const n=fbm(p.getX(i)*fr+ox,p.getY(i)*fr,p.getZ(i)*fr)-.5,k=1+n*amp,r=Math.max(0,n);
+    col[i*3]=Math.min(1,c.r*k*(1+r*.14));col[i*3+1]=Math.min(1,c.g*k*(1-r*.08));col[i*3+2]=Math.min(1,c.b*k*(1-r*.08));}
+  geo.setAttribute('color',new THREE.BufferAttribute(col,3));return geo;}
+function headGeo(){
+  return blob((ux,uy,uz)=>{
+    let x=20*ux,y=21.4*uy,z=23*uz;
+    const low=sm01(0,-1,uy);
+    x*=1-.30*low;z*=1-.10*low;y*=1-.05*low;
+    z+=6*Math.pow(low,1.5);
+    x*=1+.04*Math.exp(-Math.pow((uy+.12)/.22,2))*sm01(0,.7,uz);
+    if(uz>0)z*=1-.05*sm01(.25,1,uz)*(1-Math.abs(ux))*(uy>0?1:.3);
+    const n=1+.008*(fbm(ux*3,uy*3,uz*3)-.5);
+    return [x*n,y*n,z*n];},64,48);}
+/* front surface depth of a head geometry at (x,y): used to seat the facial features flush */
+function headZ(geo,x,y){const p=geo.attributes.position;let best=-1e9;
+  for(let i=0;i<p.count;i++){if(Math.abs(p.getX(i)-x)<1.7&&Math.abs(p.getY(i)-y)<1.7&&p.getZ(i)>0&&p.getZ(i)>best)best=p.getZ(i);}
+  return best>-1e8?best:20;}
+
+function buildRealBody(){
+  const group=new THREE.Group(),mats=[],meshes=[];
+  const SKIN=0xc48b66;
+  const M=o=>{const m=new THREE.MeshStandardMaterial(Object.assign({roughness:.6,metalness:0,transparent:false,opacity:1},o));mats.push(m);return m;};
+  const skinM=M({vertexColors:true,emissive:0x2b1208,emissiveIntensity:.1,roughness:.62});
+  const hairM=M({color:0x1a120d,roughness:.85}),eyeM=M({color:0xf3eee8,roughness:.25,emissive:0x2a2a2a,emissiveIntensity:.15});
+  const irisM=M({color:0x3a2616,roughness:.3}),pupM=M({color:0x060606,roughness:.2}),lipM=M({color:0xb8665e,roughness:.5});
+  const darkM=M({color:0x2a0f0c,roughness:.8}),nailM=M({color:0xe8b9a6,roughness:.35}),earInM=M({color:0xb9775b,roughness:.6});
+  const add=(geo,m,x,y,z,par)=>{const o=new THREE.Mesh(geo,m);o.position.set(x||0,y||0,z||0);(par||group).add(o);meshes.push(o);return o;};
+  const skin=(geo,x,y,z,par)=>add(tintSkin(geo,SKIN,.07,.05,Math.random()*9),skinM,x,y,z,par);
+
+  /* torso + neck */
+  skin(torsoGeoR());
+
+  for(const sg of[1,-1]){
+    /* shoulder, arm, wrist */
+    skin(sph(9.6,28,18),sg*52,50,0);
+    const arm=[[sg*52,50,0],[sg*55,36,1],[sg*58,20,3],[sg*59.5,0,6],[sg*60,-18,7.6]];
+    skin(swept(arm,ARM_R,56,20));
+    skin(sph(4.5,16,12),sg*60,-18,7.6);
+    /* hand: palm, four fingers, thumb, nails */
+    skin(blob((ux,uy,uz)=>{const t=sm01(0,-1,uy);return [2.7*ux*(1-.12*t),7.4*uy,5.4*uz*(1-.1*t)];},22,16),sg*60.1,-24.4,7.4);
+    const dz=[-3.9,-1.3,1.25,3.7],Ls=[8.4,9.6,8.8,6.8],rr=[.92,.98,.94,.8];
+    dz.forEach((d,i)=>{const z=7.4+d,x0=sg*60.1,L=Ls[i];
+      const pts=[[x0,-29.8,z],[x0-sg*.5,-29.8-L*.4,z],[x0-sg*1.1,-29.8-L*.75,z],[x0-sg*1.9,-29.8-L,z]];
+      skin(new THREE.TubeGeometry(curveOf(pts),10,rr[i],8,false));
+      skin(sph(rr[i],10,8),pts[3][0],pts[3][1],pts[3][2]);
+      add(blob((x,y,z2)=>[.22*x,1.5*y,.7*z2],8,6),nailM,pts[3][0]+sg*rr[i]*.78,pts[3][1]+.8,pts[3][2]);});
+    const th=[[sg*59,-20.5,11.4],[sg*58.2,-23.5,14.6],[sg*57.4,-27.5,16.4],[sg*56.6,-30.5,17]];
+    skin(new THREE.TubeGeometry(curveOf(th),10,1.15,8,false));skin(sph(1.15,10,8),th[3][0],th[3][1],th[3][2]);
+    add(blob((x,y,z)=>[.22*x,1.5*y,.7*z],8,6),nailM,th[3][0]+sg*.9,th[3][1]+.8,th[3][2]);
+
+    /* leg, ankle */
+    const leg=[[sg*13.5,-30,0],[sg*14.2,-55,1],[sg*15,-90,2.4],[sg*14.6,-122,1.8],[sg*14,-156,1.4]];
+    skin(swept(leg,LEG_R,88,24));
+    skin(sph(6.2,18,14),sg*14,-156,1.4);
+    /* foot + toes */
+    skin(blob((ux,uy,uz)=>{let x=5.9*ux*(1-.2*sm01(0,1,uz)),y=3.9*uy,z=12.5*uz;if(uy<0)y*=.62;y*=1-.38*sm01(.2,1,uz);return [x,y,z];},30,22),sg*14.2,-158.9,7.6);
+    [[2.0,-3.3],[1.3,-1.4],[1.2,.4],[1.1,2.2],[.95,3.9]].forEach(([r,dx],i)=>{
+      skin(blob((x,y,z)=>[r*x,r*.85*y,r*1.35*z],10,8),sg*(14.2+dx),-159.8,19.6-(i>0?.4+i*.35:0));});
+  }
+
+  /* head group: origin at the centre of the cranium */
+  const head=new THREE.Group();head.position.set(0,80,0);group.add(head);
+  const hg=headGeo();
+  skin(hg,0,0,0,head);
+  const zAt=(x,y)=>headZ(hg,x,y);
+  for(const sg of[1,-1]){
+    const ex=sg*7.2,ey=1.0,ez=zAt(ex,ey)-.7;
+    add(sph(2.35,18,14),eyeM,ex,ey,ez,head).scale.set(1,.95,.8);
+    add(sph(1.25,14,10),irisM,ex,ey,ez+1.7,head).scale.set(1,1,.35);
+    add(sph(.65,10,8),pupM,ex,ey,ez+1.84,head).scale.set(1,1,.3);
+    const lid=add(tintSkin(new THREE.SphereGeometry(2.5,18,8,0,Math.PI*2,0,Math.PI*.36),SKIN,.06,.1,1),skinM,ex,ey,ez,head);lid.scale.set(1,1,.86);
+    const bz=zAt(sg*7.4,5.6)+.2;
+    const br=add(new THREE.BoxGeometry(5.2,.6,.9),hairM,sg*7.4,5.3,bz,head);br.rotation.z=-sg*.08;
+    const ear=add(tintSkin(blob((x,y,z)=>[1.5*x,5.4*y,3.6*z],14,12),SKIN,.1,.2,3),skinM,sg*19.7,-1,-1.5,head);ear.rotation.z=sg*.1;
+    add(blob((x,y,z)=>[.7*x,3.3*y,2*z],10,8),earInM,sg*20.3,-1,-.8,head).rotation.z=sg*.1;
+  }
+  /* nose */
+  const nz=zAt(0,-3.2);
+  skin(blob((x,y,z)=>[2.0*x,4.8*y,2.8*z],14,12),0,-3.2,nz+.8,head).rotation.x=.12;
+  skin(sph(2.2,14,10),0,-7.2,zAt(0,-7.2)+1.5,head);
+  for(const sg of[1,-1]){skin(sph(1.5,12,10),sg*2.2,-7.2,zAt(sg*2.2,-7.2)+.1,head);
+    add(sph(.62,8,6),darkM,sg*1.3,-8.4,zAt(sg*1.3,-8.4)+1.6,head).scale.set(1,.7,.6);}
+  /* mouth */
+  const mz=zAt(0,-13)+.1;
+  add(blob((x,y,z)=>[4.2*x,.85*y,1.2*z],16,10),lipM,0,-12.9,mz,head);
+  add(blob((x,y,z)=>[3.9*x,1.0*y,1.3*z],16,10),lipM,0,-15,zAt(0,-15)+.1,head);
+  add(blob((x,y,z)=>[4.4*x,.2*y,.6*z],12,6),darkM,0,-13.9,mz+.55,head);
+  /* hair */
+  const hair=add(new THREE.SphereGeometry(1,44,26,0,Math.PI*2,0,Math.PI*.52),hairM,0,80.4,-1.6,group);
+  hair.scale.set(20.9,22.6,24.4);hair.rotation.x=-.5;
+
+  return {group,
+    setOpacity(o){const tr=o<.995;
+      for(const m of mats){m.opacity=o;if(m.transparent!==tr){m.transparent=tr;m.depthWrite=!tr;m.needsUpdate=true;}}
+      group.visible=o>.01;}};
+}
+
+/* floor + ring + soft shadow that appear under the figure when the explorer is outside */
+function buildStage(){
+  const group=new THREE.Group();group.position.y=-161.6;
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(250,80),new THREE.MeshStandardMaterial({color:0x0d2230,roughness:.85,metalness:.1,transparent:true,opacity:0}));
+  floor.rotation.x=-Math.PI/2;group.add(floor);
+  const grid=new THREE.GridHelper(500,50,0x2a8a96,0x16404c);grid.position.y=.1;grid.material.transparent=true;grid.material.opacity=0;group.add(grid);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(58,59.6,120),new THREE.MeshBasicMaterial({color:0x7ff0ea,transparent:true,opacity:0,side:THREE.DoubleSide}));
+  ring.rotation.x=-Math.PI/2;ring.position.y=.2;group.add(ring);
+  const sc=document.createElement('canvas');sc.width=sc.height=128;const sx=sc.getContext('2d'),sgd=sx.createRadialGradient(64,64,0,64,64,64);
+  sgd.addColorStop(0,'rgba(0,0,0,.7)');sgd.addColorStop(1,'rgba(0,0,0,0)');sx.fillStyle=sgd;sx.fillRect(0,0,128,128);
+  const shadow=new THREE.Mesh(new THREE.PlaneGeometry(96,64),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),transparent:true,opacity:0,depthWrite:false}));
+  shadow.rotation.x=-Math.PI/2;shadow.position.set(0,.3,4);group.add(shadow);
+  group.visible=false;
+  return {group,setOpacity(o){group.visible=o>.01;floor.material.opacity=o*.95;grid.material.opacity=o*.45;ring.material.opacity=o*.8;shadow.material.opacity=o;}};
+}
 
 /* ====================== ORGAN BUILDERS ====================== */
 function newOrgan(O){const root=new THREE.Group(),og=new THREE.Group();og.position.set(O.pos[0],O.pos[1],O.pos[2]);root.add(og);return {root,og,S:[]};}
@@ -992,16 +1262,23 @@ function buildBones(O){
     /* pelvis + leg */
     add(blob((x,y,z)=>[13*x,11*y,2.8*z],24,18),bmat,sg*19,-21,-5,.15,sg*.55,sg*.28);
     ball(4.2,sg*15.2,-35,2);ball(3,sg*19,-39.5,0);
-    bone([[sg*15,-35.5,2],[sg*13.2,-44,1],[sg*12,-58,1],[sg*12,-74,3]],2.5,bmat,20);
-    ball(3.6,sg*12,-76,3,[1,.8,1]);}
+    bone([[sg*15,-35.5,2],[sg*13.2,-46,1],[sg*12,-68,1],[sg*12,-90,3.2]],2.5,bmat,26);
+    ball(3.6,sg*12,-92,3.2,[1,.8,1]);
+    bone([[sg*12.6,-94,3.4],[sg*13.4,-124,2.2],[sg*13.8,-153,1.6]],2.1,bmat,26);
+    bone([[sg*18,-96,.8],[sg*18.4,-126,0],[sg*17.2,-154,.4]],1.05,bmat,26);
+    ball(3.1,sg*14,-156,1.4);
+    bone([[sg*14,-157,2.5],[sg*14,-160,9],[sg*14,-161,19]],1.5,bmat,12);
+    for(let f=0;f<5;f++)bone([[sg*(11.6+f*1.5),-160.6,12],[sg*(11.6+f*1.5),-161,20]],.5,bmat,4);
+    ball(2.2,sg*59.4,-14,6.6);
+    for(let f=0;f<4;f++)bone([[sg*59.5,-19,3.6+f*2.5],[sg*59.2,-30,3.6+f*2.5],[sg*59,-39,3.6+f*2.5]],.38,bmat,10);}
   add(blob((x,y,z)=>[5.5*x,9*y,3.2*z],20,16),bmat,0,-29,-13.5,-.25);
   add(new THREE.TorusGeometry(14,2.6,10,28),bmat,0,-37,3,Math.PI/2,0,0,[1,1.1,1]);
   /* skull */
   add(blob((x,y,z)=>[17.5*x,15*y,17.5*z],40,30),kmat,0,79,0);
-  add(blob((x,y,z)=>[9.5*x,6*y,6.5*z],24,16),bmat,0,68.5,13);
+  add(blob((x,y,z)=>[9.5*x,6*y,5*z],24,16),bmat,0,68.5,12.4);
   for(const sg of[1,-1]){ball(3.4,sg*12.5,72,10,[1,.8,1]);
     add(blob((x,y,z)=>[2.3*x,2.3*y,1.6*z],14,10),mat(0x4a3a34,{roughness:.9,transparent:true,opacity:.7}),sg*6.2,75,15.6);
-    bone([[sg*15.5,75,4],[sg*13.5,67,10],[sg*8,63,15.5],[0,62,17.2]],1.35);}
+    bone([[sg*15.5,75,4],[sg*10.5,67,8],[sg*5,63.5,9],[0,63,10.5]],1.35);}
   add(cyl(1.4,1.1,4,8),bmat,0,72,17.5,.15);
   /* marrow animation (femur) */
   const mrow=swarm(70,0xff6a6a,1.2);root.add(mrow);const mp=Array.from({length:70},()=>({u:Math.random(),a:Math.random()*6.28,r:rnd(0,1.6)}));
@@ -1138,7 +1415,7 @@ function boot(){
   if(booted)return;booted=true;
   try{
     if(typeof THREE==='undefined')throw new Error('three');
-    NET.init();
+    NET.init();VOICE.init();
     makeThumbs();initPreview();buildLobby();requestAnimationFrame(lobbyLoop);
   }catch(e){
     console.error(e);
@@ -1170,6 +1447,7 @@ function startGame(){
     requestAnimationFrame(G.loop);
     if(!STORE.get('bj_help','')){$('help').hidden=false;STORE.set('bj_help','1');}
     toast('مرحباً '+state.name+'! اقترب من القلب لتبدأ','good');
+    if(!window.__introSaid){window.__introSaid=true;VOICE.say('intro');}
   }catch(e){
     console.error(e);playing=false;document.body.classList.remove('playing');
     showErr('تعذّر بدء اللعبة على هذا الجهاز. جرّب متصفحاً أحدث أو فعّل تسريع الرسوميات.');
@@ -1186,17 +1464,20 @@ function initGame(){
   const canvas=$('gl');
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
   let pr=Math.min(window.devicePixelRatio||1,1.75);renderer.setPixelRatio(pr);
-  const scene=new THREE.Scene();scene.background=new THREE.Color(0x06111a);scene.fog=new THREE.FogExp2(0x081722,.0042);
+  const scene=new THREE.Scene();const bgIn=new THREE.Color(0x06111a),bgOut=new THREE.Color(0x0f2d3d),bgNow=new THREE.Color().copy(bgIn);scene.background=bgNow;scene.fog=new THREE.FogExp2(0x081722,.0042);
   const camera=new THREE.PerspectiveCamera(62,1,.3,500);
-  scene.add(new THREE.AmbientLight(0xcfe0ee,.38));
-  scene.add(new THREE.HemisphereLight(0xcfe4f5,0x3a2024,.45));
+  const amb=new THREE.AmbientLight(0xcfe0ee,.38);scene.add(amb);
+  const hemi=new THREE.HemisphereLight(0xcfe4f5,0x3a2024,.45);scene.add(hemi);
   const dl=new THREE.DirectionalLight(0xfff4ea,.75);dl.position.set(30,60,80);scene.add(dl);
+  const rimL=new THREE.DirectionalLight(0x9fd8ff,0);rimL.position.set(-60,40,-90);scene.add(rimL);
   const lamp=new THREE.PointLight(0xfff0d8,.8,60);scene.add(lamp);
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();toast('توقف العرض مؤقتاً. جارٍ الاسترجاع…');},false);
   canvas.addEventListener('webglcontextrestored',()=>toast('عاد العرض للعمل','good'),false);
 
   /* body shell + ambient */
-  scene.add(buildSkin());buildBodyVessels(scene);
+  const holo=buildSkin();scene.add(holo);buildBodyVessels(scene);
+  const real=buildRealBody();scene.add(real.group);real.setOpacity(0);
+  const stage=buildStage();scene.add(stage.group);
   const motes=swarm(420,0xff9db4,1.1);scene.add(motes);
   const mp=[];for(let i=0;i<420;i++){const y=rnd(-70,92),r=Math.sqrt(Math.random())*(skinR(y)-3),a=Math.random()*6.28;mp.push({x:Math.cos(a)*r,y,z:Math.sin(a)*r,s:rnd(.4,1.2)});}
 
@@ -1233,6 +1514,7 @@ function initGame(){
 
   /* player + other explorers */
   const P=new V3(0,36,27),vel=new V3();
+  let free=false,wasOut=false,trans=null,outAmt=0,xrayA=0,xray=false;
   const cam={yaw:0,pitch:.18,dist:12};
   let me=null,faceYaw=0;
   function rebuildPlayer(){if(me)scene.remove(me);me=buildAvatar(AVATARS[selAv]);me.scale.setScalar(1.15);me.add(makeLabel(state.name,'#43e6c8'));scene.add(me);}
@@ -1254,6 +1536,7 @@ function initGame(){
   /* picking */
   const ray=new THREE.Ray(),mouse={x:0,y:0,in:false};let hovered=null;
   function pickOrgan(){
+    if(outAmt>.5&&xrayA<.5)return null;
     camera.updateMatrixWorld();
     const nx=mouse.x/innerWidth*2-1,ny=-(mouse.y/innerHeight)*2+1;
     ray.origin.setFromMatrixPosition(camera.matrixWorld);
@@ -1307,7 +1590,7 @@ function initGame(){
     const ul=$('inFacts');ul.textContent='';d.facts.forEach(t=>{const li=document.createElement('li');li.textContent=t;ul.appendChild(li);});
     $('info').hidden=false;$('map').hidden=true;
     if(!state.found.has(d.id)){state.found.add(d.id);addScore(20);toast('اكتشفت: '+d.name+' (+20)','gold');}
-    SFX.speak(d.name+'. '+d.sys+'. '+d.desc[0]);
+    VOICE.say(d.id);
   }
   function closeInfo(){$('info').hidden=true;curOrgan=null;SFX.stopSpeak();}
 
@@ -1347,11 +1630,13 @@ function initGame(){
   $('mapClose').onclick=()=>{$('map').hidden=true;};
   $('bQuiz').onclick=()=>openQuiz(null);
   $('bHelp').onclick=()=>{SFX.click();$('help').hidden=false;};
+  $('bOut').onclick=()=>{SFX.click();toggleOut();};
+  $('bXray').onclick=e=>{SFX.click();xray=!xray;e.currentTarget.setAttribute('aria-pressed',xray?'true':'false');};
   $('hClose').onclick=()=>{SFX.click();$('help').hidden=true;};
   $('bExit').onclick=()=>{SFX.click();exitGame();};
   $('bSound').onclick=e=>{const on=!SFX.isOn();SFX.setOn(on);e.currentTarget.setAttribute('aria-pressed',on?'true':'false');if(on)SFX.click();};
   $('inClose').onclick=()=>{SFX.click();closeInfo();};
-  $('inSpeak').onclick=()=>{SFX.click();if(!curOrgan)return;const has=SFX.speak(curOrgan.def.name+'. '+curOrgan.def.desc.join(' '));if(!has)toast('لا يتوفر صوت عربي في متصفحك، اقرأ النص');};
+  $('inSpeak').onclick=()=>{SFX.click();if(!curOrgan)return;if(VOICE.isSpeaking()){VOICE.stop();return;}VOICE.say(curOrgan.def.id).then(ok=>{if(!ok&&SFX.isOn())toast('لا يتوفر صوت عربي في متصفحك، اقرأ النص');});};
   $('inQuiz').onclick=()=>{if(curOrgan)openQuiz(curOrgan);};
   $('qNext').onclick=nextQ;$('qClose').onclick=closeQuiz;
   $('prompt').onclick=()=>{if(G.nearest)openInfo(G.nearest);};
@@ -1365,6 +1650,7 @@ function initGame(){
     else if(e.code==='KeyQ'&&!Q)openQuiz(curOrgan||null);
     else if(e.code==='KeyM'){const m=$('map');m.hidden=!m.hidden;if(!m.hidden)buildMap();}
     else if(e.code==='KeyH'){$('help').hidden=!$('help').hidden;}
+    else if(e.code==='KeyX'&&!Q){toggleOut();}
     else if(e.code==='Escape'){if(Q)closeQuiz();else if(!$('help').hidden)$('help').hidden=true;else if(!$('map').hidden)$('map').hidden=true;else closeInfo();}
   });
   window.addEventListener('keyup',e=>{keys[e.code]=false;});
@@ -1381,7 +1667,7 @@ function initGame(){
     drag=null;
   });
   canvas.addEventListener('pointerleave',()=>{mouse.in=false;});
-  canvas.addEventListener('wheel',e=>{e.preventDefault();cam.dist=clamp(cam.dist*(1+e.deltaY*.001),5,32);},{passive:false});
+  canvas.addEventListener('wheel',e=>{e.preventDefault();cam.dist=clamp(cam.dist*(1+e.deltaY*.001),5,lerp(32,190,outAmt));},{passive:false});
   const sb=$('stickBase'),sk=$('stickKnob');
   function stick(e){const r=sb.getBoundingClientRect();let x=(e.clientX-(r.left+r.width/2))/(r.width/2),y=(e.clientY-(r.top+r.height/2))/(r.height/2);
     const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}joy.x=x;joy.y=y;sk.style.transform='translate('+x*34+'px,'+y*34+'px)';}
@@ -1393,6 +1679,61 @@ function initGame(){
   function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
   window.addEventListener('resize',resize);resize();
   window.addEventListener('pagehide',()=>NET.send({t:'bye'}));
+
+
+  /* ---------- leaving the body: free flight outside, auto re-entry, x-ray ---------- */
+  function insideBody(v,m){
+    if(v.y<-76||v.y>96)return false;
+    if(v.y<-34){const u=clamp((-30-v.y)/126,0,1);return Math.hypot(v.x-(v.x<0?-14:14),v.z-1)<LEG_R(u)-m;}
+    if(v.y>70){const x=v.x/(20-m),y=(v.y-80)/(21.4-m),z=v.z/(23-m);return x*x+y*y+z*z<1;}
+    const a=profR(v.y,1)-m,b=profR(v.y,2)-m;return Math.hypot(v.x/a,v.z/b)<1;
+  }
+  function clampFree(v){v.y=clamp(v.y,-152,340);const r=Math.hypot(v.x,v.z);if(r>330){v.x*=330/r;v.z*=330/r;}return v;}
+  function startExit(){
+    if(Q)return;
+    free=true;wasOut=false;xray=false;$('bXray').setAttribute('aria-pressed','false');
+    if(!$('info').hidden)closeInfo();$('map').hidden=true;
+    trans={t:0,dur:3.2,from:P.clone(),to:new V3(0,-8,250),d0:cam.dist,d1:105,yaw:0,pitch:.1};
+    toast('تخرج الآن من الجسم…','good');VOICE.say('out');
+  }
+  function startEnter(){
+    if(Q)return;
+    trans={t:0,dur:3.2,from:P.clone(),to:new V3(0,38,20),d0:cam.dist,d1:12,yaw:cam.yaw,pitch:.18};
+    toast('تتجه نحو الجسم…','good');
+  }
+  function onEnter(){toast('دخلت الجسم من جديد','good');VOICE.say('in');cam.dist=clamp(cam.dist,5,32);}
+  function toggleOut(){
+    if(trans)return;
+    if(!free)startExit();else if(!insideBody(P,0))startEnter();
+  }
+  function stepOutside(dt){
+    if(trans){
+      trans.t+=dt;const k=clamp(trans.t/trans.dur,0,1),e=k*k*(3-2*k);
+      P.lerpVectors(trans.from,trans.to,e);vel.set(0,0,0);
+      cam.dist=lerp(trans.d0,trans.d1,e);
+      const kk=1-Math.exp(-2.5*dt);cam.yaw=lerpAngle(cam.yaw,trans.yaw,kk);cam.pitch+=(trans.pitch-cam.pitch)*kk;
+      faceYaw=lerpAngle(faceYaw,Math.atan2(trans.to.x-trans.from.x,trans.to.z-trans.from.z),1-Math.exp(-6*dt));
+      if(k>=1)trans=null;
+    }
+    if(free){
+      const inside=insideBody(P,0);
+      if(!inside)wasOut=true;
+      if(!trans){
+        if(wasOut&&inside){free=false;wasOut=false;clampInside(P,2.5);onEnter();}
+        else clampFree(P);
+      }
+    }else clampInside(P,2.5);
+  }
+  function applyOutLook(dt){
+    const tgt=(free&&!insideBody(P,0))?1:0;
+    outAmt+=(tgt-outAmt)*(1-Math.exp(-3.2*dt));if(Math.abs(outAmt-tgt)<.002)outAmt=tgt;
+    xrayA+=((xray?1:0)-xrayA)*(1-Math.exp(-6*dt));
+    real.setOpacity(outAmt*(1-.8*xrayA));holo.userData.setK(1-outAmt*(1-xrayA));stage.setOpacity(outAmt);
+    amb.intensity=lerp(.38,.36,outAmt);hemi.intensity=lerp(.45,.6,outAmt);dl.intensity=lerp(.75,1,outAmt);
+    rimL.intensity=outAmt*.45;lamp.intensity=lerp(.8,.15,outAmt);
+    bgNow.copy(bgIn).lerp(bgOut,outAmt);scene.fog.color.copy(bgNow).multiplyScalar(lerp(1.3,1.05,outAmt));scene.fog.density=lerp(.0042,.0011,outAmt);
+    cam.dist=Math.min(cam.dist,lerp(32,190,outAmt));
+  }
 
   /* frame loop */
   let T=0,hudT=0,netT=0,rosT=0,ema=16,qT=0,lastOrg=null;
@@ -1413,12 +1754,18 @@ function initGame(){
       const up=(keys.Space||btn.up?1:0)-(keys.KeyC||btn.dn?1:0);
       des.set(0,0,0).addScaledVector(fwd,fw).addScaledVector(right,rt);des.y+=up;
       if(des.lengthSq()>1)des.normalize();
-      des.multiplyScalar(20*((keys.ShiftLeft||keys.ShiftRight)?2.2:1));
-      vel.lerp(des,1-Math.exp(-6*dt));P.addScaledVector(vel,dt);clampInside(P,2.5);
+      if(trans)des.set(0,0,0);
+      des.multiplyScalar(lerp(20,62,outAmt)*((keys.ShiftLeft||keys.ShiftRight)?2.2:1));
+      vel.lerp(des,1-Math.exp(-6*dt));P.addScaledVector(vel,dt);
+      stepOutside(dt);applyOutLook(dt);
       const spd=vel.length();
-      if(spd>1.5)faceYaw=lerpAngle(faceYaw,Math.atan2(vel.x,vel.z),1-Math.exp(-8*dt));
-      me.position.set(P.x,P.y-1.4,P.z);me.rotation.y=faceYaw;animAvatar(me,T,clamp(spd/20,0,1));
-      camP.set(sy*cp,sp,cy*cp).multiplyScalar(cam.dist).add(P);camP.y=clamp(camP.y,-90,110);
+      if(!trans){
+        if(spd>1.5)faceYaw=lerpAngle(faceYaw,Math.atan2(vel.x,vel.z),1-Math.exp(-8*dt));
+        else if(free&&outAmt>.5)faceYaw=lerpAngle(faceYaw,Math.atan2(-P.x,-P.z),1-Math.exp(-3*dt));
+      }
+      const big=1+2.2*outAmt;
+      me.position.set(P.x,P.y-1.4*big,P.z);me.scale.setScalar(1.15*big);me.rotation.y=faceYaw;animAvatar(me,T,clamp(trans?.8:spd/20,0,1));
+      camP.set(sy*cp,sp,cy*cp).multiplyScalar(cam.dist).add(P);camP.y=clamp(camP.y,lerp(-90,-158,outAmt),lerp(110,380,outAmt));
       camera.position.copy(camP);camera.lookAt(P.x,P.y+.4,P.z);
       lamp.position.set(P.x,P.y+1.5,P.z);
 
@@ -1426,7 +1773,7 @@ function initGame(){
       L.heart=L.lung=L.gut=L.brain=0;let near=null,nd=999;
       for(const o of organs){
         let d=999;for(const c of o.centers)d=Math.min(d,P.distanceTo(c)-o.def.hit);
-        o.dist=d;o.act=d<26;
+        o.dist=d;o.act=d<26||xrayA>.5;
         if(o.def.snd){const lv=1-smooth(0,36,Math.max(d,0));if(lv>L[o.def.snd])L[o.def.snd]=lv;}
         if(d<nd){nd=d;near=o;}
       }
@@ -1481,8 +1828,10 @@ function initGame(){
       hudT+=dt;
       if(hudT>.2){hudT=0;
         const w=$('where');
-        if(near&&nd<30){if(near!==lastOrg){lastOrg=near;}w.textContent='';const s=document.createElement('small');s.textContent=near.def.sys;w.append(s,document.createTextNode(near.def.name));}
+        if(outAmt>.5){lastOrg=null;w.textContent='';const s=document.createElement('small');s.textContent='مشاهدة من بعيد';w.append(s,document.createTextNode('خارج الجسم'));}
+        else if(near&&nd<30){if(near!==lastOrg){lastOrg=near;}w.textContent='';const s=document.createElement('small');s.textContent=near.def.sys;w.append(s,document.createTextNode(near.def.name));}
         else{lastOrg=null;w.textContent='';const s=document.createElement('small');s.textContent='الجسم';w.append(s,document.createTextNode('داخل الجسم'));}
+        $('bOut').textContent=free?'ادخل الجسم':'اخرج من الجسم';$('bXray').hidden=!(free&&outAmt>.5);
         const pr2=$('prompt');
         if(g.nearest&&$('info').hidden&&!Q){pr2.hidden=false;pr2.textContent='اعرف كيف يعمل '+g.nearest.def.name+' (E)';}else pr2.hidden=true;
       }
@@ -1496,7 +1845,7 @@ function initGame(){
   };
   function lerpAngle(a,b,t){let d=((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;return a+d*t;}
   $('pcImg').src=AVATARS[selAv].thumb;$('pcName').textContent=state.name;
-  const _rb=g.rebuildPlayer;g.rebuildPlayer=function(){_rb();$('pcImg').src=AVATARS[selAv].thumb;$('pcName').textContent=state.name;};
+  const _rb=g.rebuildPlayer;g.rebuildPlayer=function(){_rb();free=false;wasOut=false;trans=null;xray=false;outAmt=0;xrayA=0;if(!insideBody(P,0))P.set(0,36,27);cam.dist=12;$('pcImg').src=AVATARS[selAv].thumb;$('pcName').textContent=state.name;};
   refreshHud();refreshRoster();
   return g;
 }
